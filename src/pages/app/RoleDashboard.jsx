@@ -17,6 +17,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDashboardStore } from '../../store/useDashboardStore.js';
+import { courseService } from '../../services/courseService.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -45,7 +46,7 @@ function formatDate(val) {
 // ---------------------------------------------
 // STUDENT DASHBOARD VIEW (Stravix format)
 // ---------------------------------------------
-function StudentDashboardContent({ data, userName }) {
+function StudentDashboardContent({ data, userName, courses = [] }) {
   const { totals = {}, upcoming = [], recent = [], group = null } = data || {};
 
   return (
@@ -67,11 +68,17 @@ function StudentDashboardContent({ data, userName }) {
                 Stay organized with your coursework deadlines, team submissions, and real-time completion progress.
               </p>
             </div>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap gap-2.5">
               <Link to="/student/assignments">
                 <button className="inline-flex items-center gap-2 rounded-xl bg-white text-[#164e3f] hover:bg-emerald-50 px-4 py-2 text-xs font-bold transition shadow-sm active:scale-95">
                   View Coursework
                   <ArrowRight size={14} />
+                </button>
+              </Link>
+              <Link to="/student/courses">
+                <button className="inline-flex items-center gap-2 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition shadow-sm border border-emerald-500/30">
+                  <BookOpen size={13} />
+                  My Courses
                 </button>
               </Link>
             </div>
@@ -106,6 +113,75 @@ function StudentDashboardContent({ data, userName }) {
             tone="warning"
           />
         </div>
+      </div>
+
+      {/* Enrolled Courses Cards Section */}
+      <div className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-extrabold text-[#0f2922] dark:text-white tracking-tight flex items-center gap-2">
+              <BookOpen size={18} className="text-[#164e3f] dark:text-emerald-400" />
+              My Enrolled Courses
+            </h3>
+            <p className="text-xs text-[#52796f] dark:text-[#83a598]">
+              Select any course to view its curriculum, specific tasks, and class members
+            </p>
+          </div>
+          <Link
+            to="/student/courses"
+            className="text-xs font-bold text-[#164e3f] hover:underline dark:text-emerald-400 flex items-center gap-1"
+          >
+            All Courses ({courses.length})
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        {courses.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#e4ebe7] dark:border-[#1a332c] p-6 text-center text-xs text-[#52796f] dark:text-[#83a598]">
+            No enrolled courses currently found.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.slice(0, 3).map((course) => (
+              <Link
+                key={course.id}
+                to={`/student/courses/${course.id}`}
+                className="group block"
+              >
+                <div className="h-full rounded-2xl border border-[#e4ebe7] dark:border-[#1a332c] bg-white dark:bg-[#12231e] p-5 shadow-sm transition hover:shadow-md hover:border-[#164e3f]/40 dark:hover:border-emerald-500/40 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-[#164e3f] dark:text-emerald-300">
+                        {course.code}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#52796f] dark:text-[#83a598]">
+                        {course.term}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-bold text-[#0f2922] dark:text-white group-hover:text-[#164e3f] dark:group-hover:text-emerald-400 transition line-clamp-1">
+                      {course.name}
+                    </h4>
+                    <p className="text-[11px] text-[#52796f] dark:text-[#83a598] line-clamp-1">
+                      Faculty: {course.professors || 'Assigned Faculty'}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#eef3f0] dark:border-[#162a24] space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#52796f] dark:text-[#83a598]">
+                        {course.completed_assignments ?? 0} of {course.total_assignments ?? 0} Completed
+                      </span>
+                      <span className="font-bold text-[#164e3f] dark:text-emerald-400">
+                        {course.completion_rate ?? 0}%
+                      </span>
+                    </div>
+                    <ProgressBar value={course.completion_rate ?? 0} max={100} size="sm" tone="forest" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Coursework Activity Bar Chart & Submission Distribution Donut */}
@@ -302,7 +378,7 @@ function StudentDashboardContent({ data, userName }) {
 // ---------------------------------------------
 // ADMIN DASHBOARD VIEW (Stravix format)
 // ---------------------------------------------
-function AdminDashboardContent({ data, analyticsData, analyticsLoading, userName }) {
+function AdminDashboardContent({ data, analyticsData, analyticsLoading, userName, courses = [] }) {
   const { metrics = {}, recent = [], upcoming = [], groups = [] } = data || {};
 
   return (
@@ -324,16 +400,17 @@ function AdminDashboardContent({ data, analyticsData, analyticsLoading, userName
                 Track assignments, verify Dropbox uploads, review group declarations, and monitor class completion rates in real-time.
               </p>
             </div>
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-6 flex flex-wrap gap-2.5">
               <Link to="/admin/assignments/new">
                 <button className="inline-flex items-center gap-2 rounded-xl bg-white text-[#164e3f] hover:bg-emerald-50 px-4 py-2 text-xs font-bold transition shadow-sm active:scale-95">
                   <Plus size={14} />
                   New Assignment
                 </button>
               </Link>
-              <Link to="/admin/tracker">
-                <button className="inline-flex items-center gap-2 rounded-xl bg-emerald-700/40 hover:bg-emerald-700/60 text-white px-4 py-2 text-xs font-bold transition border border-emerald-500/30 active:scale-95">
-                  View Tracker
+              <Link to="/admin/courses">
+                <button className="inline-flex items-center gap-2 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition shadow-sm border border-emerald-500/30">
+                  <BookOpen size={13} />
+                  My Courses
                 </button>
               </Link>
             </div>
@@ -368,6 +445,80 @@ function AdminDashboardContent({ data, analyticsData, analyticsLoading, userName
             trend="+5.4%"
           />
         </div>
+      </div>
+
+      {/* Teaching Courses Cards Section */}
+      <div className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-extrabold text-[#0f2922] dark:text-white tracking-tight flex items-center gap-2">
+              <BookOpen size={18} className="text-[#164e3f] dark:text-emerald-400" />
+              Active Teaching Courses
+            </h3>
+            <p className="text-xs text-[#52796f] dark:text-[#83a598]">
+              Monitor enrollment, assignments, and class-level submission rates
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/courses"
+              className="text-xs font-bold text-[#164e3f] hover:underline dark:text-emerald-400 flex items-center gap-1"
+            >
+              All Courses ({courses.length})
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+        </div>
+
+        {courses.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#e4ebe7] dark:border-[#1a332c] p-6 text-center text-xs text-[#52796f] dark:text-[#83a598]">
+            No courses found. Create your first course to begin managing coursework.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.slice(0, 3).map((course) => (
+              <Link
+                key={course.id}
+                to={`/admin/courses/${course.id}`}
+                className="group block"
+              >
+                <div className="h-full rounded-2xl border border-[#e4ebe7] dark:border-[#1a332c] bg-white dark:bg-[#12231e] p-5 shadow-sm transition hover:shadow-md hover:border-[#164e3f]/40 dark:hover:border-emerald-500/40 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-[#164e3f] dark:text-emerald-300">
+                        {course.code}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#52796f] dark:text-[#83a598]">
+                        {course.term}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-bold text-[#0f2922] dark:text-white group-hover:text-[#164e3f] dark:group-hover:text-emerald-400 transition line-clamp-1">
+                      {course.name}
+                    </h4>
+                    <div className="flex items-center gap-3 text-[11px] text-[#52796f] dark:text-[#83a598]">
+                      <span className="flex items-center gap-1">
+                        <Users size={12} /> {course.enrolled_students_count ?? 0} Students
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <BookOpen size={12} /> {course.published_assignments_count ?? course.assignment_count ?? 0} Tasks
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#eef3f0] dark:border-[#162a24] space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#52796f] dark:text-[#83a598]">Submission Rate</span>
+                      <span className="font-bold text-[#164e3f] dark:text-emerald-400">
+                        {course.submission_rate ?? 0}%
+                      </span>
+                    </div>
+                    <ProgressBar value={course.submission_rate ?? 0} max={100} size="sm" tone="forest" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Coursework Activity Bar Chart & Submission Distribution Donut */}

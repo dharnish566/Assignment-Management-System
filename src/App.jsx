@@ -16,6 +16,8 @@ import AdminSubmissionsPage from './pages/app/AdminSubmissionsPage.jsx';
 import DropboxIntegrationPage from './pages/app/DropboxIntegrationPage.jsx';
 import DropboxCallbackPage from './pages/app/DropboxCallbackPage.jsx';
 import AnalyticsPage from './pages/app/AnalyticsPage.jsx';
+import CoursesPage from './pages/app/CoursesPage.jsx';
+import CourseDetailsPage from './pages/app/CourseDetailsPage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 
@@ -40,6 +42,8 @@ export default function App() {
         <Route element={<RoleProtectedRoute roles={['STUDENT']} />}>
           <Route element={<StudentLayout />}>
             <Route path="/student" element={<RoleDashboard role="STUDENT" />} />
+            <Route path="/student/courses" element={<CoursesPage />} />
+            <Route path="/student/courses/:id" element={<CourseDetailsPage />} />
             <Route path="/student/group" element={<GroupPage />} />
             <Route path="/student/group/create" element={<CreateGroupPage />} />
             <Route path="/student/invitations" element={<InvitationsPage />} />
@@ -52,6 +56,8 @@ export default function App() {
         <Route element={<RoleProtectedRoute roles={['ADMIN']} />}>
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<RoleDashboard role="ADMIN" />} />
+            <Route path="/admin/courses" element={<CoursesPage />} />
+            <Route path="/admin/courses/:id" element={<CourseDetailsPage />} />
             <Route path="/admin/assignments" element={<AssignmentsPage role="ADMIN" />} />
             <Route path="/admin/assignments/new" element={<AssignmentFormPage />} />
             <Route path="/admin/assignments/:id" element={<AssignmentDetailsPage />} />

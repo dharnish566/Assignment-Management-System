@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  BookOpen,
   BookOpenCheck,
   ClipboardList,
   Cloud,
@@ -18,6 +19,7 @@ import { useThemeStore } from '../store/useThemeStore.js';
 
 const studentItems = [
   { label: 'Dashboard', to: '/student', icon: LayoutDashboard },
+  { label: 'Courses', to: '/student/courses', icon: BookOpen },
   { label: 'My Group', to: '/student/group', icon: UsersRound },
   { label: 'Invitations', to: '/student/invitations', icon: Inbox },
   { label: 'Assignments', to: '/student/assignments', icon: ClipboardList },
@@ -27,6 +29,7 @@ const studentItems = [
 
 const adminItems = [
   { label: 'Dashboard', to: '/admin', icon: LayoutDashboard },
+  { label: 'Courses', to: '/admin/courses', icon: BookOpen },
   { label: 'Assignments', to: '/admin/assignments', icon: ClipboardList },
   { label: 'Submission Tracker', to: '/admin/tracker', icon: Group },
   { label: 'Dropbox Integration', to: '/admin/integrations/dropbox', icon: Cloud },
