@@ -1,5 +1,44 @@
-import { BookOpenCheck } from 'lucide-react';
+import React from 'react';
+import { BookOpenCheck, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function AuthShell({ children, eyebrow, title, description }) {
-  return <main className="min-h-screen bg-canvas px-5 py-8 text-ink sm:px-8 lg:px-12"><div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]"><section className="hidden lg:block"><div className="mb-10 flex items-center gap-3 text-lg font-semibold"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-white"><BookOpenCheck size={21} /></span>Joineazy</div><p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-brand">{eyebrow}</p><h1 className="max-w-lg text-4xl font-semibold leading-tight tracking-tight">Keep every group and assignment moving.</h1><p className="mt-5 max-w-md text-base leading-7 text-muted">A clear workspace for students and professors to coordinate coursework, deadlines, and submission confirmations.</p></section><section className="mx-auto w-full max-w-md rounded-card border border-border bg-white p-7 shadow-sm sm:p-9"><div className="mb-8 lg:hidden"><div className="flex items-center gap-3 text-lg font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white"><BookOpenCheck size={19} /></span>Joineazy</div></div><p className="text-sm font-semibold uppercase tracking-wide text-brand">{eyebrow}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h2><p className="mt-2 text-sm leading-6 text-muted">{description}</p><div className="mt-7">{children}</div></section></div></main>;
+  return (
+    <main className="min-h-screen bg-[#f4f7f5] dark:bg-[#091210] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
+      {/* Brand Header */}
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
+        <Link to="/" className="inline-flex items-center gap-2.5 group">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#164e3f] to-[#10b981] text-white shadow-md shadow-emerald-950/20 group-hover:scale-105 transition">
+            <BookOpenCheck size={22} className="stroke-[2.3]" />
+          </div>
+          <span className="text-2xl font-black tracking-tight text-[#164e3f] dark:text-emerald-400">
+            Joineazy
+          </span>
+        </Link>
+      </div>
+
+      {/* Main Card (Matches Stravix Images 3 & 5 format) */}
+      <div className="sm:mx-auto sm:w-full sm:max-w-[480px]">
+        <div className="rounded-[28px] border border-[#e4ebe7] dark:border-[#1a332c] bg-white dark:bg-[#12211d] px-6 py-9 sm:px-10 shadow-sm">
+          <div className="text-center mb-7">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2922] dark:text-white">
+              {title}
+            </h1>
+            {description && (
+              <p className="mt-2 text-xs sm:text-sm text-[#52796f] dark:text-[#83a598] max-w-sm mx-auto leading-relaxed">
+                {description}
+              </p>
+            )}
+          </div>
+
+          {children}
+        </div>
+
+        {/* Footer info */}
+        <p className="mt-6 text-center text-xs text-[#52796f] dark:text-[#83a598]">
+          Coursework coordination and automated Dropbox verification made clear.
+        </p>
+      </div>
+    </main>
+  );
 }

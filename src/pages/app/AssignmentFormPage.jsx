@@ -1,4 +1,16 @@
-import { ArrowLeft, ExternalLink, Link2, LoaderCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Link2,
+  LoaderCircle,
+  FileText,
+  Calendar,
+  Users,
+  Send,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -10,7 +22,7 @@ import { dropboxService } from '../../services/dropboxService.js';
 const providerInfo = {
   DROPBOX: {
     label: 'Dropbox',
-    heading: 'Dropbox Submission',
+    heading: 'Dropbox Automated File Request',
     entry: 'https://www.dropbox.com/requests',
     hosts: ['dropbox.com'],
   },
@@ -27,7 +39,9 @@ function localDateTime(value) {
   if (!value) return '';
   const date = new Date(value);
   const pad = (part) => String(part).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
 }
 
 function validProviderUrl(value, provider) {
@@ -36,7 +50,9 @@ function validProviderUrl(value, provider) {
     const url = new URL(value);
     return (
       url.protocol === 'https:' &&
-      providerInfo[provider].hosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
+      providerInfo[provider].hosts.some(
+        (host) => url.hostname === host || url.hostname.endsWith(`.${host}`)
+      )
     );
   } catch {
     return false;
@@ -139,7 +155,9 @@ export default function AssignmentFormPage() {
     };
 
     try {
-      const result = editing ? await assignmentService.update(id, payload) : await assignmentService.create(payload);
+      const result = editing
+        ? await assignmentService.update(id, payload)
+        : await assignmentService.create(payload);
       const assignmentId = result.assignment?.id;
       if (!assignmentId) throw new Error('The server did not return an assignment ID.');
 
@@ -161,9 +179,12 @@ export default function AssignmentFormPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-10 animate-pulse rounded-lg bg-slate-100" />
-        <div className="h-72 animate-pulse rounded-lg bg-slate-100" />
+      <div className="space-y-5 animate-pulse">
+        <div className="h-10 w-48 rounded-xl bg-slate-200 dark:bg-slate-800" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="h-96 rounded-3xl bg-slate-100 dark:bg-slate-800/60" />
+          <div className="h-80 rounded-3xl bg-slate-100 dark:bg-slate-800/60" />
+        </div>
       </div>
     );
   }
@@ -173,204 +194,296 @@ export default function AssignmentFormPage() {
   const isDropboxConnected = dropboxStatus?.connected && dropboxStatus?.status === 'CONNECTED';
 
   return (
-    <>
+    <div className="space-y-6 sm:space-y-7 animate-in fade-in duration-300 pb-16">
+      {/* Top Header & Breadcrumb (Stravix format: Image 4) */}
       <PageHeader
-        title={editing ? 'Edit assignment' : 'Create assignment'}
-        description="Provide instructions and configure automated, isolated submission requests."
+        title={editing ? 'Edit Assignment' : 'Create New Assignment'}
+        description="Configure instructions, set deadlines, and establish automated, isolated submission requests for students."
         action={
-          <Link className="secondary-button" to="/admin/assignments">
-            <ArrowLeft size={16} />
-            Back to assignments
+          <Link to="/admin/assignments">
+            <Button variant="secondary" size="sm" icon={ArrowLeft}>
+              Back to Coursework
+            </Button>
           </Link>
         }
       />
 
       <form onSubmit={(event) => submit(event, false)}>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Card className="p-6 sm:p-8">
-            <div className="space-y-6">
-              <Input
-                label="Assignment title"
-                required
-                value={form.title}
-                onChange={(event) => update('title', event.target.value)}
-                maxLength={200}
-                placeholder="e.g. Distributed Systems Milestone 1"
-              />
+        {/* 2-Column Responsive Layout matching Stravix Image 4 */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_380px]">
+          {/* LEFT COLUMN: General Information & Provider */}
+          <div className="space-y-6">
+            {/* General Info Card */}
+            <Card
+              title="General Coursework Information"
+              subtitle="Title, instructions, and deadline details"
+              icon={FileText}
+              rounded="3xl"
+            >
+              <div className="space-y-5">
+                <Input
+                  label="Assignment Title"
+                  required
+                  value={form.title}
+                  onChange={(event) => update('title', event.target.value)}
+                  maxLength={200}
+                  placeholder="e.g. Distributed Database Architecture - Milestone 1"
+                />
 
-              <Textarea
-                label="Description & Instructions"
-                required
-                value={form.description}
-                onChange={(event) => update('description', event.target.value)}
-                rows={5}
-                placeholder="Detailed submission guidelines for students..."
-              />
+                <Textarea
+                  label="Description & Instructions"
+                  required
+                  value={form.description}
+                  onChange={(event) => update('description', event.target.value)}
+                  rows={6}
+                  placeholder="Provide clear grading rubrics, file formats, and submission guidelines for your students..."
+                />
 
-              <Input
-                label="Due date and time"
-                required
-                type="datetime-local"
-                value={form.dueAt}
-                onChange={(event) => update('dueAt', event.target.value)}
-              />
+                <Input
+                  label="Official Due Date and Time"
+                  required
+                  type="datetime-local"
+                  value={form.dueAt}
+                  onChange={(event) => update('dueAt', event.target.value)}
+                />
+              </div>
+            </Card>
 
-              <section className="border-t border-border pt-6">
-                <h2 className="font-semibold text-ink">{provider.heading}</h2>
-
-                {isDropbox ? (
-                  <div className="mt-4 space-y-4">
-                    {!isDropboxConnected ? (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                        <p className="font-medium">Dropbox Disconnected</p>
-                        <p className="mt-1 text-xs text-amber-800">
-                          Connect your Dropbox account to create secure assignment submission links.
-                        </p>
-                        <Link
-                          to="/admin/integrations/dropbox"
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-                        >
-                          <Link2 size={14} />
-                          Connect Dropbox
-                        </Link>
+            {/* Provider Integration Setup */}
+            <Card
+              title={provider.heading}
+              subtitle="Configure automated file upload isolation"
+              icon={Link2}
+              rounded="3xl"
+            >
+              {isDropbox ? (
+                <div className="space-y-4">
+                  {!isDropboxConnected ? (
+                    <div className="rounded-2xl border border-amber-200/80 bg-amber-50/80 dark:bg-amber-950/20 p-5 text-sm text-amber-900 dark:text-amber-200">
+                      <div className="flex items-center gap-2 font-bold">
+                        <AlertCircle size={18} className="text-amber-600" />
+                        Dropbox Account Disconnected
                       </div>
-                    ) : (
-                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                        <p className="font-medium text-emerald-800">
-                          Automatic Isolated File Request Provisioning
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-emerald-700">
-                          Dropbox will create a separate upload request for each assigned student or group.
-                          {form.audienceType === 'ALL_STUDENTS'
-                            ? ' One request per student will be generated automatically.'
-                            : ' One request per selected group will be generated automatically.'}
-                        </p>
-                        <p className="mt-2 text-xs font-medium text-emerald-800">
-                          Connected Account: {dropboxStatus.account?.name || dropboxStatus.account?.email || 'Active'}
-                        </p>
+                      <p className="mt-1.5 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                        Connect your Dropbox account to enable automatic isolated folder creation for each student or team.
+                      </p>
+                      <Link
+                        to="/admin/integrations/dropbox"
+                        className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition"
+                      >
+                        <Link2 size={14} />
+                        Connect Dropbox Account
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/80 dark:bg-emerald-950/20 p-5 text-sm text-emerald-950 dark:text-emerald-200">
+                      <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300">
+                        <CheckCircle2 size={18} className="text-emerald-600" />
+                        Automatic Isolated File Request Provisioning Active
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mt-4 space-y-4">
-                    <p className="max-w-2xl text-sm leading-6 text-muted">{provider.help}</p>
-                    <div className="flex gap-2">
+                      <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-300/80 leading-relaxed">
+                        Joineazy will automatically generate a private upload folder on Dropbox for each target.
+                        {form.audienceType === 'ALL_STUDENTS'
+                          ? ' One individual upload request will be created per student.'
+                          : ' One shared upload request will be created per selected team.'}
+                      </p>
+                      <div className="mt-3 text-xs font-semibold text-emerald-800 dark:text-emerald-400">
+                        Connected Account:{' '}
+                        <span className="font-bold underline">
+                          {dropboxStatus.account?.name || dropboxStatus.account?.email || 'Active Workspace'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-xs text-[#52796f] leading-relaxed">{provider.help}</p>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex-1">
                       <Input
-                        label="Submission URL"
+                        label="OneDrive File Request URL"
                         type="url"
                         value={form.submissionUrl}
                         onChange={(event) => update('submissionUrl', event.target.value)}
-                        placeholder="Paste your OneDrive upload link"
+                        placeholder="https://1drv.ms/..."
                       />
-                      <a
-                        className="secondary-button self-end"
-                        href={provider.entry}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <ExternalLink size={16} />
-                        Open OneDrive
-                      </a>
+                    </div>
+                    <a
+                      className="secondary-button self-end h-[44px]"
+                      href={provider.entry}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <ExternalLink size={16} />
+                      Open OneDrive
+                    </a>
+                  </div>
+                </div>
+              )}
+            </Card>
+          </div>
+
+          {/* RIGHT COLUMN: Target Audience & Actions (Stravix format: Image 4) */}
+          <div className="space-y-6">
+            {/* Target Audience Card */}
+            <Card
+              title="Target Audience"
+              subtitle="Select recipients for this coursework"
+              icon={Users}
+              rounded="3xl"
+            >
+              <div className="space-y-5">
+                <Select
+                  label="Submission Provider"
+                  value={form.submissionProvider}
+                  onChange={(event) => update('submissionProvider', event.target.value)}
+                >
+                  <option value="DROPBOX">Dropbox (Automated Isolated Requests)</option>
+                  <option value="ONEDRIVE">OneDrive (Manual URL)</option>
+                </Select>
+
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#52796f] dark:text-[#83a598]">
+                    Audience Scope
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    <label
+                      className={`flex cursor-pointer gap-3.5 rounded-2xl border p-4 text-sm transition ${
+                        form.audienceType === 'ALL_STUDENTS'
+                          ? 'border-[#164e3f] bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-500'
+                          : 'border-[#e4ebe7] dark:border-[#223d35] hover:bg-slate-50 dark:hover:bg-[#152722]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="audience"
+                        checked={form.audienceType === 'ALL_STUDENTS'}
+                        onChange={() => update('audienceType', 'ALL_STUDENTS')}
+                        className="mt-1 text-[#164e3f]"
+                      />
+                      <div>
+                        <b className="block text-[#0f2922] dark:text-white font-bold">
+                          All Enrolled Students
+                        </b>
+                        <span className="text-xs text-[#52796f] dark:text-[#83a598]">
+                          Individual target created for every student.
+                        </span>
+                      </div>
+                    </label>
+
+                    <label
+                      className={`flex cursor-pointer gap-3.5 rounded-2xl border p-4 text-sm transition ${
+                        form.audienceType === 'SELECTED_GROUPS'
+                          ? 'border-[#164e3f] bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-500'
+                          : 'border-[#e4ebe7] dark:border-[#223d35] hover:bg-slate-50 dark:hover:bg-[#152722]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="audience"
+                        checked={form.audienceType === 'SELECTED_GROUPS'}
+                        onChange={() => update('audienceType', 'SELECTED_GROUPS')}
+                        className="mt-1 text-[#164e3f]"
+                      />
+                      <div>
+                        <b className="block text-[#0f2922] dark:text-white font-bold">
+                          Selected Study Groups
+                        </b>
+                        <span className="text-xs text-[#52796f] dark:text-[#83a598]">
+                          One shared team submission per selected group.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Group Selector if Selected Groups */}
+                {form.audienceType === 'SELECTED_GROUPS' && (
+                  <div className="pt-2">
+                    <Input
+                      label="Search Groups"
+                      value={groupSearch}
+                      onChange={(event) => setGroupSearch(event.target.value)}
+                      placeholder="Type group name..."
+                    />
+                    <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
+                      {visibleGroups.length === 0 ? (
+                        <p className="text-xs text-[#52796f] py-4 text-center">
+                          No matching groups found.
+                        </p>
+                      ) : (
+                        visibleGroups.map((group) => {
+                          const isSelected = form.groupIds.includes(group.id);
+                          return (
+                            <label
+                              key={group.id}
+                              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${
+                                isSelected
+                                  ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30'
+                                  : 'border-[#e4ebe7] dark:border-[#223d35] hover:bg-slate-50 dark:hover:bg-[#152722]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleGroup(group.id)}
+                                className="mt-0.5 rounded text-[#164e3f]"
+                              />
+                              <div className="min-w-0">
+                                <b className="block text-[#0f2922] dark:text-white truncate">
+                                  {group.name}
+                                </b>
+                                <span className="text-[11px] text-[#52796f] dark:text-[#83a598]">
+                                  {group.active_member_count} active members
+                                </span>
+                              </div>
+                            </label>
+                          );
+                        })
+                      )}
                     </div>
                   </div>
                 )}
-              </section>
-            </div>
-          </Card>
-
-          <Card className="h-fit p-6">
-            <h2 className="font-semibold text-ink">Audience & Provider</h2>
-            <div className="mt-5 space-y-5">
-              <Select
-                label="Submission provider"
-                value={form.submissionProvider}
-                onChange={(event) => update('submissionProvider', event.target.value)}
-              >
-                <option value="DROPBOX">Dropbox (Automated Isolated Requests)</option>
-                <option value="ONEDRIVE">OneDrive (Manual URL)</option>
-              </Select>
-
-              <div>
-                <p className="text-sm font-medium text-ink">Audience</p>
-                <div className="mt-3 space-y-3">
-                  <label className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 text-sm">
-                    <input
-                      type="radio"
-                      name="audience"
-                      checked={form.audienceType === 'ALL_STUDENTS'}
-                      onChange={() => update('audienceType', 'ALL_STUDENTS')}
-                    />
-                    <span>
-                      <b className="block text-ink">All students</b>
-                      <span className="text-xs text-muted">Individual assignment targets.</span>
-                    </span>
-                  </label>
-                  <label className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 text-sm">
-                    <input
-                      type="radio"
-                      name="audience"
-                      checked={form.audienceType === 'SELECTED_GROUPS'}
-                      onChange={() => update('audienceType', 'SELECTED_GROUPS')}
-                    />
-                    <span>
-                      <b className="block text-ink">Selected groups</b>
-                      <span className="text-xs text-muted">One shared request per group.</span>
-                    </span>
-                  </label>
-                </div>
               </div>
+            </Card>
 
-              {form.audienceType === 'SELECTED_GROUPS' && (
-                <div>
-                  <Input
-                    label="Search groups"
-                    value={groupSearch}
-                    onChange={(event) => setGroupSearch(event.target.value)}
-                    placeholder="Find a group"
-                  />
-                  <div className="mt-3 max-h-60 space-y-2 overflow-y-auto">
-                    {visibleGroups.map((group) => (
-                      <label
-                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm"
-                        key={group.id}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form.groupIds.includes(group.id)}
-                          onChange={() => toggleGroup(group.id)}
-                        />
-                        <span>
-                          <b className="block text-ink">{group.name}</b>
-                          <span className="text-xs text-muted">
-                            {group.active_member_count} active members
-                          </span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+            {/* Action Card */}
+            <Card rounded="3xl">
               {error && (
-                <p className="text-sm text-red-600" role="alert">
-                  {error}
-                </p>
+                <div className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 p-3.5 text-xs font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-2">
+                  <AlertCircle size={16} className="shrink-0" />
+                  <span>{error}</span>
+                </div>
               )}
 
-              <div className="flex flex-col gap-3 pt-2">
-                <Button type="submit" variant="secondary" disabled={saving}>
-                  {saving && <LoaderCircle className="animate-spin" size={17} />}
-                  Save Draft
+              <div className="space-y-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  className="w-full h-11"
+                  disabled={saving}
+                  loading={saving}
+                  icon={Send}
+                  onClick={(event) => submit(event, true)}
+                >
+                  Publish Assignment Now
                 </Button>
-                <Button type="button" disabled={saving} onClick={(event) => submit(event, true)}>
-                  {saving && <LoaderCircle className="animate-spin" size={17} />}
-                  Save & Publish
+
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  className="w-full h-11"
+                  disabled={saving}
+                  icon={Save}
+                >
+                  Save as Draft
                 </Button>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </div>
         </div>
       </form>
-    </>
+    </div>
   );
 }

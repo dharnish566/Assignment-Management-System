@@ -1,39 +1,100 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-sidebar: #111827;
-  --color-canvas: #f8fafc;
+  --color-primary: #164e3f;
+  --color-primary-hover: #0f3e36;
+  --color-sidebar: #ffffff;
+  --color-canvas: #f4f7f5;
   --color-surface: #ffffff;
-  --color-text: #111827;
-  --color-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #dc2626;
-  --radius-card: 10px;
-  --radius-control: 8px;
+  --color-text: #0f2922;
+  --color-muted: #52796f;
+  --color-border: #e4ebe7;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --radius-card: 22px;
+  --radius-control: 12px;
   --space-page: 32px;
-  font-family: Inter, system-ui, sans-serif;
-  color: #111827;
-  background: #f8fafc;
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+  color: var(--color-text);
+  background-color: var(--color-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
-button, input, textarea, select { font: inherit; }
-:focus-visible { outline: 3px solid rgb(37 99 235 / 35%); outline-offset: 2px; }
+.dark {
+  --color-primary: #10b981;
+  --color-primary-hover: #34d399;
+  --color-sidebar: #0f1a17;
+  --color-canvas: #091210;
+  --color-surface: #12211d;
+  --color-text: #f0fdf9;
+  --color-muted: #83a598;
+  --color-border: #1a332c;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  color: #f0fdf9;
+  background-color: #091210;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--color-canvas);
+  color: var(--color-text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button, input, textarea, select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(22 78 63 / 50%);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(82, 121, 111, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(82, 121, 111, 0.45);
+}
 
 @layer components {
-  .field { @apply block h-[42px] w-full rounded-control border border-border bg-white px-3 text-sm font-normal text-ink transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-blue-100; }
-  .primary-button { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60; }
-  .secondary-button { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-ink transition hover:bg-slate-50; }
-  .danger-button { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-danger px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60; }
-  .icon-button { @apply absolute right-0 top-0 flex h-[42px] w-11 items-center justify-center text-muted hover:text-ink; }
+  .field {
+    @apply block h-[44px] w-full rounded-control border border-border bg-white px-3.5 text-sm font-normal text-ink transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-brand focus:outline-none focus:ring-2 focus:ring-emerald-700/15 dark:bg-[#152722] dark:text-slate-100 dark:border-[#223d35] dark:focus:border-emerald-400;
+  }
+  .primary-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-control bg-forest px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500;
+  }
+  .secondary-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-control border border-border bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] dark:bg-[#152722] dark:border-[#24423a] dark:text-slate-200 dark:hover:bg-[#1b322b];
+  }
+  .danger-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-control bg-danger px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-700;
+  }
+  .ghost-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-control px-3.5 text-sm font-semibold text-muted hover:text-ink hover:bg-emerald-50/60 dark:hover:bg-[#182e28] transition active:scale-[0.98];
+  }
+  .icon-button {
+    @apply flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:text-ink hover:bg-emerald-50/70 dark:hover:bg-[#182e28] transition active:scale-[0.96];
+  }
 }

@@ -1,12 +1,48 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: 'var(--color-primary)', hover: 'var(--color-primary-hover)' },
+        brand: {
+          50: '#f0fdf9',
+          100: '#ccfbf1',
+          200: '#99f6e4',
+          300: '#5eead4',
+          400: '#2dd4bf',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
+          950: '#042f2e',
+          DEFAULT: '#164e3f',
+          hover: '#0f3e36',
+        },
+        forest: {
+          DEFAULT: '#164e3f',
+          hover: '#0f3e36',
+          dark: '#0a2a22',
+          light: '#236e5a',
+        },
+        mint: {
+          50: '#f0fdf4',
+          100: '#dcfce7',
+          200: '#bbf7d0',
+          300: '#86efac',
+          400: '#4ade80',
+          500: '#22c55e',
+          600: '#16a34a',
+        },
+        coral: {
+          400: '#ff9e80',
+          500: '#ff8a65',
+          600: '#ff7043',
+        },
         ink: 'var(--color-text)',
         canvas: 'var(--color-canvas)',
+        surface: 'var(--color-surface)',
         muted: 'var(--color-muted)',
         border: 'var(--color-border)',
         sidebar: 'var(--color-sidebar)',
@@ -14,8 +50,21 @@ export default {
         warning: 'var(--color-warning)',
         danger: 'var(--color-danger)',
       },
-      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-      borderRadius: { card: 'var(--radius-card)', control: 'var(--radius-control)' },
+      fontFamily: {
+        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+      },
+      borderRadius: {
+        card: 'var(--radius-card)',
+        control: 'var(--radius-control)',
+        '2xl': '18px',
+        '3xl': '24px',
+        '4xl': '32px',
+      },
+      boxShadow: {
+        card: '0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.03)',
+        'card-hover': '0 12px 30px -6px rgba(19, 78, 74, 0.09), 0 4px 12px -2px rgba(19, 78, 74, 0.05)',
+        glow: '0 0 25px -5px rgba(20, 184, 166, 0.25)',
+      },
     },
   },
   plugins: [],

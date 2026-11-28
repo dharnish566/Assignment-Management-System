@@ -1,9 +1,63 @@
-import { useEffect, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import React, { useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import PageHeader from '../../layouts/PageHeader.jsx';
-import { Card, EmptyState, ErrorState, LoadingSkeleton } from '../../components/ui/index.jsx';
-import { analyticsService } from '../../services/analyticsService.js';
+import Card from '../../components/ui/Card.jsx';
+import Button from '../../components/ui/Button.jsx';
+import { ErrorState, LoadingSkeleton } from '../../components/ui/index.jsx';
+import VisitorsChart from '../../components/charts/VisitorsChart.jsx';
+import DeviceDonutChart from '../../components/charts/DeviceDonutChart.jsx';
+import AnalyticsCharts from '../../components/charts/AnalyticsCharts.jsx';
+import { useDashboardStore } from '../../store/useDashboardStore.js';
 
-const chartColors = { confirmed: '#15803D', pending: '#B45309', rate: '#2563EB', overdue: '#DC2626' };
-function ChartCard({ title, description, children, empty }) { return <Card className="p-5"><h2 className="font-semibold">{title}</h2><p className="mt-1 text-xs text-muted">{description}</p>{empty ? <EmptyState title="No data available" description="This chart will populate from published assignments." /> : <div className="mt-5 h-64">{children}</div>}</Card>; }
-export default function AnalyticsPage() { const [data, setData] = useState(null); const [error, setError] = useState(''); useEffect(() => { analyticsService.analytics().then(setData).catch((requestError) => setError(requestError.response?.data?.error?.message ?? 'Unable to load analytics.')); }, []); if (error) return <><PageHeader title="Analytics" description="Understand completion and submission performance." /><Card><ErrorState description={error} /></Card></>; if (!data) return <><PageHeader title="Analytics" description="Understand completion and submission performance." /><div className="grid gap-6 lg:grid-cols-2"><LoadingSkeleton className="h-80" /><LoadingSkeleton className="h-80" /></div></>; const confirmed = Number(data.confirmedPending?.confirmed ?? 0); const pending = Number(data.confirmedPending?.pending ?? 0); return <><PageHeader title="Analytics" description="Understand completion and submission performance from your published assignments." /><div className="grid gap-6 lg:grid-cols-2"><ChartCard title="Confirmed vs pending targets" description="Group declarations and individual confirmations counted as target completion." empty={!confirmed && !pending}><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ name: 'Targets', Confirmed: confirmed, Pending: pending }]}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="Confirmed" fill={chartColors.confirmed} isAnimationActive={false} /><Bar dataKey="Pending" fill={chartColors.pending} isAnimationActive={false} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Assignment completion rate" description="Completed assignment targets divided by assignment targets." empty={!data.assignmentRates.length}><ResponsiveContainer width="100%" height="100%"><BarChart data={data.assignmentRates}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /><XAxis dataKey="title" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={55} /><YAxis unit="%" /><Tooltip formatter={(value) => `${value}%`} /><Bar dataKey="completion_rate" name="Completion rate" fill={chartColors.rate} isAnimationActive={false} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Group-wise completion rate" description="Group declarations divided by published group assignments." empty={!data.groupRates.length}><ResponsiveContainer width="100%" height="100%"><BarChart data={data.groupRates}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis unit="%" /><Tooltip formatter={(value) => `${value}%`} /><Bar dataKey="completion_rate" name="Completion rate" fill={chartColors.rate} isAnimationActive={false} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Overdue assignment targets" description="Published assignment targets still incomplete after the deadline." empty={!data.overdue.length}><ResponsiveContainer width="100%" height="100%"><BarChart data={data.overdue}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /><XAxis dataKey="title" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="overdue_targets" name="Overdue targets" fill={chartColors.overdue} isAnimationActive={false} /></BarChart></ResponsiveContainer></ChartCard></div></>; }
+export default function AnalyticsPage() {
+  const {
+    analyticsData,
+    analyticsLoading,
+    fetchAnalyticsData,
+    visitorsData,
+    deviceData,
+  } = useDashboardStore();
+
+  useEffect(() => {
+    fetchAnalyticsData();
+  }, [fetchAnalyticsData]);
+
+  return (
+    <div className="space-y-7 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/70 pb-5">
+        <PageHeader
+          title="Performance & Engagement Analytics"
+          description="Detailed metrics on student confirmations, submission velocity, device distributions, and overdue coursework."
+        />
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={RefreshCw}
+          loading={analyticsLoading}
+          onClick={fetchAnalyticsData}
+        >
+          Refresh Data
+        </Button>
+      </div>
+
+      {/* Traffic & Device Reference Charts */}
+      <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
+        <VisitorsChart data={visitorsData} />
+        <DeviceDonutChart data={deviceData} />
+      </div>
+
+      {/* Comprehensive Submission Analytics */}
+      {analyticsLoading && !analyticsData ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <LoadingSkeleton className="h-80 rounded-3xl" />
+          <LoadingSkeleton className="h-80 rounded-3xl" />
+        </div>
+      ) : (
+        <AnalyticsCharts
+          analyticsData={analyticsData}
+          isLoading={analyticsLoading}
+        />
+      )}
+    </div>
+  );
+}
