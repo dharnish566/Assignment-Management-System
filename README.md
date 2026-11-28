@@ -1,444 +1,546 @@
 # Joineazy — Student, Group & Assignment Management System
 
-> Role-based academic collaboration and assignment-confirmation platform built with React, Express, and PostgreSQL.
->
-> **Documentation status:** Implementation-aligned template. The precise routes, environment variable names, scripts, deployment URLs, and implemented behavior must be checked against the repository before submission. Do not present optional features as completed.
+> A role-based academic workspace for course management, group collaboration, assignment publishing, external file submission, and progress tracking.
 
-## 1. Project overview
+**Tech stack:** React · Vite · Tailwind CSS · Node.js · Express.js · PostgreSQL · JWT
 
-Joineazy helps professors distribute assignments and monitor student/group progress while students form groups, access assignment requirements and external upload destinations, and record a two-step confirmation after submitting their work.
+> **Implementation note:** This README describes the Task 2 design and intended workflows. Confirm the features, API routes, npm scripts, and deployment links against the actual repository before submitting. Screenshots must be captured from the running application.
 
-The system distinguishes **files uploaded to an external provider** (OneDrive or, if implemented, Dropbox) from **submission confirmations saved in PostgreSQL**. Opening a link does not prove an upload happened. Without a genuine authorized provider integration, Joineazy records a student declaration—not provider-verified upload evidence.
+## Contents
 
-### Features
+- [Overview](#overview)
+- [Features](#features)
+- [Task 2 requirements](#task-2-requirements)
+- [UI/UX design decisions](#uiux-design-decisions)
+- [Architecture](#architecture)
+- [Component structure](#component-structure)
+- [Database design](#database-design)
+- [Authentication and submission rules](#authentication-and-submission-rules)
+- [Local setup](#local-setup)
+- [API reference](#api-reference)
+- [Screenshots](#screenshots)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Demo accounts](#demo-accounts)
+- [Engineering decisions and limitations](#engineering-decisions-and-limitations)
 
-| Role | Capability |
+## Overview
+
+Joineazy helps **students** access enrolled courses, view assignments, collaborate in groups, and acknowledge submissions. **Professors** manage courses, create individual or group assignments, and track completion and pending work.
+
+The application combines a **React frontend**, **Express REST API**, and **PostgreSQL relational database**. Assignment files are uploaded through professor-provided **Dropbox File Request** or **OneDrive** links, while Joineazy stores assignment metadata and acknowledgment records.
+
+### Objectives
+
+- Streamline course and assignment access for students.
+- Simplify assignment publishing and monitoring for professors.
+- Support individual and group submissions with correct permissions.
+- Show accurate completion status and progress across courses.
+- Provide a responsive, accessible interface with clear feedback.
+
+## Features
+
+### Student portal
+
+- JWT-based login and student registration.
+- Dashboard of enrolled courses and course-specific assignments.
+- Group membership, invitations, and leader information.
+- Individual and group assignment details.
+- Dropbox/OneDrive external submission links.
+- Two-step acknowledgment for permitted students.
+- Course-wise and overall progress indicators.
+
+### Professor portal
+
+- Role-protected login and courses taught.
+- Course-level student counts and submission summaries.
+- Create, edit, view, draft, and publish assignments.
+- Target individual students or eligible groups.
+- Configure external upload destinations.
+- View submission status and filter by course, assignment, and status.
+- Track acknowledgment timestamps and pending work.
+
+## Task 2 requirements
+
+| Module | Enhancement |
 | --- | --- |
-| Student | Register and sign in; create or join a group; manage invitations; see eligible assignments; open external submission link; confirm in two steps; track personal/group progress. |
-| Professor (Admin) | Sign in; create, edit and publish assignments; assign all students or selected groups; view assignment details; monitor individual acknowledgments and group-level declarations; review dashboard metrics. |
+| **1.1 Authentication** | Validation, loading indicators, errors, JWT and role-based redirects |
+| **1.2 Dashboards** | Student enrolled-course cards; professor teaching courses, student counts and analytics |
+| **1.3 Assignment page** | Details, deadline, Individual/Group type, acknowledgment status and leader-only group confirmation |
+| **1.4 Progress** | Progress bars, badges, checkmarks and subtle completion feedback |
+| **2.1 Database** | Course, enrollment, professor, group, assignment and submission entities |
+| **2.2 Relationships** | Foreign keys, eligibility, memberships and acknowledgment tracking |
+| **3.1 Authentication API** | JWT protection, role-aware responses and authorization |
+| **3.2 Professor flow** | Assignment CRUD, tracking, progress and status filters |
+| **3.3 Student flow** | Individual acknowledgment and group-leader acknowledgment shared across members |
 
-**Submission provider note:** The assignment specification calls for **OneDrive**. If the implementation additionally supports Dropbox, describe it as an extension, and retain OneDrive support for a specification-compliant demonstration.
+> Check each module against the deployed code before treating it as completed.
 
-## 2. Technical stack
+## UI/UX design decisions
 
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| Frontend | React, Vite, Tailwind CSS, React Router | Responsive role-based interface |
-| API | Node.js, Express | REST endpoints and business operations |
-| Data | PostgreSQL, `pg` | Relational persistence and transactional consistency |
-| Authentication | JWT, bcrypt | Authentication and role authorization |
-| Validation | Zod or equivalent **[verify]** | Input validation |
-| Charts | Recharts **[verify]** | Submission analytics |
-| Local deployment | Docker, Docker Compose | Repeatable development environment |
-| File submission | OneDrive File Request; optional Dropbox File Request | External file-upload destination |
+The Task 2 interface follows a **minimal, professional academic SaaS design**. Decisions prioritize usability over decoration.
 
-## 3. Architecture overview
+| Decision | Reason |
+| --- | --- |
+| **Inter font with clear hierarchy** | Improves readability on dense dashboards and forms |
+| **Blue `#2563EB` primary actions** | Makes important actions easy to identify |
+| **Off-white `#F8FAFC` canvas and white cards** | Separates content without visual clutter |
+| **Dark `#111827` sidebar** | Creates consistent navigation and role context |
+| **Responsive course-card grids** | Works on desktop, tablet, and mobile |
+| **Inline validation and loading states** | Helps users understand authentication errors and pending requests |
+| **Status badges and progress bars** | Makes pending and completed submissions immediately recognizable |
+| **Subtle animations and focus states** | Provides feedback without distracting from tasks |
+| **Consistent reusable components** | Maintains visual and behavioral consistency across both portals |
 
-A **modular monolith** keeps deployment straightforward while separating authentication, groups, assignments, submissions, and analytics into maintainable modules.
+**Accessibility:** Use associated form labels, semantic elements, keyboard navigation, visible focus indicators, sufficient contrast, accessible dialogs and `prefers-reduced-motion` support.
 
-```mermaid
-flowchart TB
-    subgraph Client[Client — React + Tailwind]
-      Student[Student portal]
-      Admin[Professor portal]
-    end
-    Student -->|HTTPS JSON + JWT| API
-    Admin -->|HTTPS JSON + JWT| API
-    subgraph Server[Node.js / Express API]
-      API[Routes + middleware]
-      Controllers[Controllers]
-      Services[Business services]
-      Repos[Repositories / parameterized SQL]
-      API --> Controllers --> Services --> Repos
-    end
-    Repos <-->|Pool, SQL, transactions| DB[(PostgreSQL)]
-    Student -.->|Open external upload link| Storage[OneDrive / Dropbox File Request]
-    Admin -.->|Create upload request and paste URL| Storage
-```
+**Visual restrictions:** No gradients, glassmorphism, decorative SVG illustrations, excessive shadows or fake statistics.
 
-**Request lifecycle:** React calls a protected endpoint → JWT middleware authenticates the caller → authorization verifies role and resource ownership → request validation checks inputs → service enforces business rules → repository executes parameterized SQL → Express returns JSON → UI updates from the response.
-
-**Architecture boundaries:** React does not access PostgreSQL directly. No uploaded assignment file is stored in PostgreSQL. File access and successful upload are managed externally; local status changes are persisted only after an authenticated confirmation.
-
-### Example: group assignment submission flow
+## Architecture
 
 ```mermaid
-sequenceDiagram
-    actor Professor
-    participant UI as React
-    participant API as Express
-    participant DB as PostgreSQL
-    actor Student
-    participant Cloud as External file request
-    Professor->>UI: Create assignment + link + target groups
-    UI->>API: POST assignment (JWT)
-    API->>DB: Transaction: assignment, targets, eligible members
-    DB-->>API: Saved record and ID
-    API-->>UI: Created assignment
-    Student->>UI: Open eligible assignment details
-    UI->>API: GET assignment details (JWT)
-    API->>DB: Validate eligible target, fetch metadata
-    DB-->>API: Assignment and submission URL
-    API-->>UI: Assignment details
-    Student->>Cloud: Open link and upload externally
-    Student->>UI: Return and confirm twice
-    UI->>API: POST confirmation (JWT)
-    API->>DB: Verify eligibility + insert timestamp
-    DB-->>API: Saved confirmation
-    API-->>UI: Updated status
-    Professor->>UI: Open submission tracker
-    UI->>API: GET submission stats (JWT)
-    API->>DB: Aggregate target and confirmation records
-    DB-->>API: Counts and timestamps
-    API-->>UI: Tracker results
+flowchart LR
+    U[Student / Professor Browser] --> F[React + Vite + Tailwind UI]
+    F -->|HTTPS / REST + JWT| B[Node.js + Express API]
+    B --> A[Authentication and Role Middleware]
+    A --> S[Course / Group / Assignment Services]
+    S --> P[(PostgreSQL)]
+    U -->|File upload via external request| D[Dropbox / OneDrive]
+    B -->|Submission links and acknowledgment state| F
 ```
 
-## 4. Database schema and relationships
+### Typical request flow
 
-> The following is the **recommended logical model** discussed for this project. Check it against actual migrations before submitting; if table names differ, update the diagram and API documentation to match.
+1. A user signs in through the React interface.
+2. Express validates credentials and returns authentication information.
+3. The frontend uses JWT-authenticated requests for permitted operations.
+4. Backend middleware enforces role and resource ownership.
+5. Services query or update PostgreSQL.
+6. The API returns the current state for dashboards, assignments, and progress.
+
+## Component structure
+
+The following is a recommended logical organization; exact file paths may differ in the repository.
+
+```text
+joineazy/
+├── frontend/
+│   └── src/
+│       ├── components/        # Forms, buttons, cards, badges, dialogs
+│       ├── layouts/           # Student and professor layouts
+│       ├── pages/
+│       │   ├── auth/          # Login and registration
+│       │   ├── student/       # Courses, assignments, group, progress
+│       │   └── professor/     # Courses, assignment management, tracking
+│       ├── services/          # Authenticated API client
+│       ├── context/           # Authentication/shared state, if used
+│       └── routes/            # Navigation and protected routes
+├── backend/
+│   ├── src/
+│   │   ├── routes/
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── middleware/
+│   │   └── db/
+│   └── migrations/           # If configured
+├── docs/
+│   └── screenshots/
+└── README.md
+```
+
+```mermaid
+flowchart TD
+    R[React Router] --> L[Public Auth Layout]
+    R --> SL[Protected Student Layout]
+    R --> PL[Protected Professor Layout]
+    L --> LF[Login / Registration Forms]
+    SL --> SC[Student Courses / Assignments / Progress]
+    PL --> PC[Professor Courses / Assignment Tracker]
+    SC --> C[Shared UI Components]
+    PC --> C
+    LF --> API[API Client]
+    SC --> API
+    PC --> API
+    API --> E[Express Backend]
+```
+
+## Database design
+
+Because the project uses **PostgreSQL**, Task 2's requested "collections" are modeled as relational **tables and foreign keys**.
 
 ```mermaid
 erDiagram
-    USERS ||--o{ GROUPS : leads
+    USERS ||--o{ COURSE_ENROLLMENTS : enrolls
+    COURSES ||--o{ COURSE_ENROLLMENTS : contains
+    USERS ||--o{ COURSE_PROFESSORS : teaches
+    COURSES ||--o{ COURSE_PROFESSORS : has
+    COURSES ||--o{ ASSIGNMENTS : includes
     USERS ||--o{ GROUP_MEMBERS : joins
     GROUPS ||--o{ GROUP_MEMBERS : contains
-    USERS ||--o{ GROUP_INVITATIONS : receives
-    GROUPS ||--o{ GROUP_INVITATIONS : issues
-    USERS ||--o{ ASSIGNMENTS : creates
-    ASSIGNMENTS ||--o{ ASSIGNMENT_TARGETS : distributes
-    GROUPS o|--o{ ASSIGNMENT_TARGETS : group_recipient
-    USERS o|--o{ ASSIGNMENT_TARGETS : student_recipient
-    ASSIGNMENT_TARGETS ||--o{ TARGET_STUDENTS : includes
-    USERS ||--o{ TARGET_STUDENTS : eligible
-    ASSIGNMENT_TARGETS ||--o| GROUP_SUBMISSIONS : declares
-    TARGET_STUDENTS ||--o| SUBMISSION_CONFIRMATIONS : acknowledges
+    ASSIGNMENTS ||--o{ ASSIGNMENT_TARGETS : targets
+    GROUPS o|--o{ ASSIGNMENT_TARGETS : group_target
+    USERS o|--o{ ASSIGNMENT_TARGETS : individual_target
+    ASSIGNMENT_TARGETS ||--o{ TARGET_STUDENTS : eligible_students
+    USERS ||--o{ TARGET_STUDENTS : eligible_for
+    ASSIGNMENT_TARGETS ||--o| GROUP_SUBMISSIONS : group_acknowledgment
+    TARGET_STUDENTS ||--o| SUBMISSION_CONFIRMATIONS : individual_acknowledgment
 
     USERS {
-      uuid id PK
-      varchar full_name
-      varchar email UK
-      varchar student_id UK
-      text password_hash
-      varchar role
-      timestamptz created_at
+        uuid id PK
+        string email
+        string role
+    }
+    COURSES {
+        uuid id PK
+        string course_code
+        string title
+    }
+    COURSE_ENROLLMENTS {
+        uuid course_id FK
+        uuid student_id FK
+    }
+    COURSE_PROFESSORS {
+        uuid course_id FK
+        uuid professor_id FK
     }
     GROUPS {
-      uuid id PK
-      varchar name
-      uuid leader_id FK
-      timestamptz created_at
+        uuid id PK
+        uuid leader_id FK
     }
     GROUP_MEMBERS {
-      uuid id PK
-      uuid group_id FK
-      uuid student_id FK
-      varchar status
-      timestamptz joined_at
-    }
-    GROUP_INVITATIONS {
-      uuid id PK
-      uuid group_id FK
-      uuid invitee_id FK
-      uuid invited_by FK
-      varchar status
+        uuid group_id FK
+        uuid student_id FK
     }
     ASSIGNMENTS {
-      uuid id PK
-      uuid professor_id FK
-      varchar title
-      text description
-      timestamptz due_at
-      varchar status
-      varchar audience_type
-      text submission_url
+        uuid id PK
+        uuid course_id FK
+        uuid professor_id FK
+        string submission_type
     }
     ASSIGNMENT_TARGETS {
-      uuid id PK
-      uuid assignment_id FK
-      varchar target_type
-      uuid group_id FK
-      uuid student_id FK
+        uuid id PK
+        uuid assignment_id FK
+        uuid group_id FK
+        uuid student_id FK
     }
     TARGET_STUDENTS {
-      uuid id PK
-      uuid target_id FK
-      uuid student_id FK
+        uuid id PK
+        uuid target_id FK
+        uuid student_id FK
     }
     GROUP_SUBMISSIONS {
-      uuid id PK
-      uuid target_id FK
-      uuid submitted_by FK
-      timestamptz submitted_at
+        uuid id PK
+        uuid target_id FK
+        uuid submitted_by FK
+        timestamp submitted_at
     }
     SUBMISSION_CONFIRMATIONS {
-      uuid id PK
-      uuid target_student_id FK
-      timestamptz confirmed_at
+        uuid id PK
+        uuid target_student_id FK
+        timestamp confirmed_at
     }
 ```
 
-| Table | Responsibility | Integrity controls |
-| --- | --- | --- |
-| `users` | Student/professor accounts | Unique email; role validation; hashed password |
-| `groups` | Group identity and leader | FK to student leader, enforced in service |
-| `group_members` | Group membership history | FK relations; no duplicate active membership |
-| `group_invitations` | Pending/accepted/declined invitations | Valid invitee and group; no redundant pending invites |
-| `assignments` | Content, deadline, provider link, status, creator | Valid owner and status; valid URL before publishing |
-| `assignment_targets` | One student or one group recipient per row | Exclusive recipient check; unique assignment-target pair |
-| `target_students` | Snapshot of students eligible for a target | Unique target/student pair |
-| `group_submissions` | Leader's declaration of group submission | At most one declaration per group target |
-| `submission_confirmations` | Individual student's acknowledgment | At most one confirmation per eligible target student |
+**Key relationships:**
 
-**Key cardinalities:** Users–groups are many-to-many through `group_members`; professors–assignments are one-to-many; assignments–targets are one-to-many; targets–eligible students are one-to-many. Group submissions and individual confirmations remain distinct to avoid inflating completion metrics.
+- Students enroll in courses through `course_enrollments`.
+- Professors teach courses through `course_professors`.
+- Assignments belong to courses and target eligible individuals or groups.
+- Groups have members and a designated leader.
+- Individual acknowledgments are tracked per eligible student.
+- A group acknowledgment is recorded **once for the group assignment target**, then displayed to all eligible group members.
 
-### Data consistency decisions
+> This diagram represents the Task 2 target data model. Check table names, IDs, optional fields and constraints against actual SQL migrations before submission.
 
-- Use UUID keys, foreign keys, unique indexes, and check constraints.
-- Use `TIMESTAMPTZ` for creation, due, and confirmation timestamps; render in the local timezone.
-- Use transactions when creating groups + leader membership, accepting invitations, and publishing assignments + recipients + eligibility snapshots.
-- Do not trust role, group, or owner IDs supplied by the client without authorization checks.
-- A group membership snapshot prevents later membership edits from rewriting historical assignment eligibility.
-- Use server-generated timestamps to label late confirmations.
-- For an assignment-level **all-students** audience, create student targets; for **selected groups**, create group targets.
-- If the actual schema uses `onedrive_url` rather than `submission_url`, document that column instead. Dropbox support may use `submission_provider` + `submission_url` **only if implemented**.
-
-## 5. API reference
-
-> **Route contract to verify:** Endpoints below illustrate the intended REST API. Compare each method, URL, request, response, and permissions against the implemented Express router before publishing. Remove or correct any endpoint not present.
-
-**Base path:** `/api` · **Authentication:** `Authorization: Bearer <access_token>` for protected endpoints.
+## Authentication and submission rules
 
 ### Authentication
 
-| Method | Endpoint | Role | Purpose |
-| --- | --- | --- | --- |
-| POST | `/auth/register` | Public | Register a student (never self-register admin) |
-| POST | `/auth/login` | Public | Authenticate and issue JWT |
-| GET | `/auth/me` | Authenticated | Retrieve signed-in account |
+- JWT is used for authenticated API access.
+- Backend middleware validates the user's role and resource access.
+- Student registration must not permit self-assigned professor/admin privileges.
+- Students access enrolled courses and eligible assignments.
+- Professors manage only courses and assignments they are authorized to teach.
 
-### Groups and invitations
+### Individual assignments
 
-| Method | Endpoint | Role | Purpose |
-| --- | --- | --- | --- |
-| POST | `/groups` | Student | Create group, become leader |
-| GET | `/groups/me` | Student | View own group |
-| GET | `/groups/:id` | Authorized member/admin | View group details |
-| POST | `/groups/:id/invitations` | Group leader | Invite registered student |
-| GET | `/invitations/me` | Student | View invitations |
-| PATCH | `/invitations/:id` | Invited student | Accept/decline invitation |
-| DELETE | `/groups/:id/members/:studentId` | Group leader | Remove permitted group member |
+An eligible student uploads files through the external link, returns to Joineazy, and completes the two-step acknowledgment. The backend stores the confirmation and timestamp.
 
-### Assignments and submissions
+### Group assignments
 
-| Method | Endpoint | Role | Purpose |
-| --- | --- | --- | --- |
-| POST | `/assignments` | Professor | Create assignment/draft |
-| GET | `/assignments` | Authorized | List visible assignments |
-| GET | `/assignments/:id` | Authorized | Assignment details and external link |
-| PATCH | `/assignments/:id` | Owning professor | Update allowed fields |
-| POST | `/assignments/:id/publish` | Owning professor | Publish and assign recipients **[verify separate route]** |
-| POST | `/assignments/:id/confirmations` | Eligible student | Record individual confirmation |
-| POST | `/assignment-targets/:targetId/group-submission` | Eligible group leader | Declare group upload complete |
-| GET | `/admin/assignments/:id/submissions` | Authorized professor | Track group/student confirmations |
-| GET | `/student/progress` | Student | Retrieve eligible assignment progress |
-| GET | `/admin/dashboard` | Professor | Summary metrics |
-| GET | `/admin/analytics` | Professor | Aggregated submission statistics |
+1. Eligible group members can view the assignment and its status.
+2. **Only the authorized group leader** can acknowledge submission.
+3. The leader completes the two-step confirmation.
+4. Backend authorization is checked before recording the group acknowledgment.
+5. A single group submission state is shown to all eligible members.
+6. Professor tracking counts the group once, not each member as a separate submission.
 
-### Example request/response — assignment creation
-
-```http
-POST /api/assignments
-Authorization: Bearer <access_token>
-Content-Type: application/json
+```mermaid
+flowchart TD
+    A[Open Assignment] --> B[Open external upload link]
+    B --> C[Upload file in Dropbox / OneDrive]
+    C --> D[Return to Joineazy]
+    D --> E{Submission type}
+    E -->|Individual| F[Eligible student confirms in two steps]
+    E -->|Group| G{Authorized group leader?}
+    G -->|Yes| H[Leader confirms in two steps]
+    G -->|No| I[View group status only]
+    F --> J[(Individual confirmation)]
+    H --> K[(Single group acknowledgment)]
+    J --> L[Student progress and professor tracker update]
+    K --> L
 ```
 
-```json
-{
-  "title": "Library Management System",
-  "description": "Build a full-stack library application and provide the deliverables.",
-  "due_at": "2026-11-26T18:29:00Z",
-  "audience_type": "SELECTED_GROUPS",
-  "group_ids": ["<existing-group-uuid>"],
-  "submission_provider": "ONEDRIVE",
-  "submission_url": "<real-file-request-url>"
-}
-```
+**Important:** An external Dropbox/OneDrive upload is **not automatically verified** merely because a link was opened or the student returned to Joineazy. Unless a real provider-side verification integration exists, completion means **student-acknowledged** or **group-leader-acknowledged**.
 
-The concrete request field names must match the implementation. If the backend still uses `onedrive_url`, use that instead of the generic submission fields. Never claim an illustrative URL is a working upload destination.
-
-**Suggested HTTP conventions:** `200` success, `201` created, `400` bad request, `401` unauthenticated, `403` forbidden, `404` nonexistent/unavailable resource, `409` duplicate/conflict, `422` invalid inputs (if used), `500` internal error. Use one consistent JSON error envelope and ensure frontend handling matches.
-
-## 6. Local development setup
+## Local setup
 
 ### Prerequisites
 
-- Node.js and npm (use versions supported by `package.json`; list exact tested versions before submission)
-- PostgreSQL installed locally, or Docker Desktop for container-based setup
+- Node.js and npm (versions compatible with the repository)
+- PostgreSQL and pgAdmin or `psql`
 - Git
-- A valid OneDrive File Request URL for a complete external-upload demonstration
+- A valid local environment configuration
 
-### Step A — Clone and install
+### 1. Clone the project
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_DIRECTORY>
-cd backend
-npm install
-cd ../frontend
-npm install
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd <YOUR_REPOSITORY_FOLDER>
 ```
 
-### Step B — Create PostgreSQL database (local mode)
+### 2. Create the PostgreSQL database
 
-In pgAdmin, create a database named `joineazy_db`, or execute `CREATE DATABASE joineazy_db;` from an existing database session.
+Create a database named `joineazy_db` using pgAdmin or SQL:
 
-### Step C — Configure environment files
+```sql
+CREATE DATABASE joineazy_db;
+```
 
-Create `backend/.env` based on the committed `backend/.env.example`:
+### 3. Configure the backend
+
+Create `backend/.env` with the variables your application actually reads. For example:
 
 ```dotenv
-NODE_ENV=development
 PORT=5000
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/joineazy_db
-JWT_SECRET=REPLACE_WITH_LONG_RANDOM_VALUE
+DATABASE_URL=postgresql://postgres:YOUR_LOCAL_PASSWORD@localhost:5432/joineazy_db
+JWT_SECRET=REPLACE_WITH_A_LONG_RANDOM_LOCAL_SECRET
 FRONTEND_URL=http://localhost:5173
-# Optional, only if your seed implementation reads it:
-DEMO_SEED_PASSWORD=REPLACE_WITH_LOCAL_DEMO_PASSWORD
 ```
 
-Create `frontend/.env` based on `frontend/.env.example`:
+Do not commit `.env` files or real secrets.
+
+Install backend packages:
+
+```bash
+cd backend
+npm install
+```
+
+Run the repository's actual database migrations and demo seed scripts if they exist. Check `backend/package.json` before using any command such as `npm run db:migrate` or `npm run db:seed:demo`.
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+### 4. Configure and start the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+```
+
+Create `frontend/.env` if required by the API client:
 
 ```dotenv
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
-**Security:** These are example values, not credentials. Use unique secrets; URL-encode reserved characters in database URL passwords. Never commit `.env` or upload secrets in screenshots or demo videos. The frontend variable name must match the actual Axios/fetch configuration.
-
-### Step D — Migrate and seed
-
-Run the **scripts present in your repository**. For example, if defined in `backend/package.json`:
+Check the actual frontend environment variable name in source code. Then run:
 
 ```bash
-cd backend
-npm run db:migrate
-npm run db:seed:demo
-```
-
-Do not assume these scripts exist. If your backend uses alternate commands, replace the examples. Migration scripts create the tables; the seed populates development sample data. Do not run destructive demo seeds against production.
-
-### Step E — Start both applications
-
-Terminal 1:
-
-```bash
-cd backend
 npm run dev
 ```
 
-Terminal 2:
+Open the local URL printed by Vite (often `http://localhost:5173`).
 
-```bash
-cd frontend
-npm run dev
+### 5. Verify the database
+
+```sql
+SELECT current_database(), current_user;
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_name;
 ```
 
-Open the frontend URL printed by Vite (typically `http://localhost:5173`). The API typically runs on port `5000` if configured as above.
+After course migrations are applied, verify course and enrollment data as well. If dashboard data is empty, check the backend's database connection, seed records, and course eligibility filters.
 
-### Step F — Docker Compose (if configured)
+## API reference
 
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs -f backend
+The following lists **expected endpoint capabilities**, not guaranteed exact paths. Replace with the verified Express routes before final submission.
+
+| Method | Example route | Purpose | Access |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Register student | Public |
+| POST | `/api/auth/login` | Authenticate and return JWT/user | Public |
+| GET | `/api/auth/me` | Get current user | Authenticated |
+| GET | `/api/student/courses` | Enrolled courses | Student |
+| GET | `/api/student/courses/:id` | Course assignments | Enrolled student |
+| GET | `/api/admin/courses` | Courses taught | Professor |
+| GET | `/api/admin/courses/:id` | Course detail and counts | Authorized professor |
+| GET | `/api/assignments/:id` | Assignment details | Eligible user |
+| POST | `/api/assignments` | Create assignment | Professor |
+| PATCH | `/api/assignments/:id` | Edit assignment | Authorized professor |
+| GET | `/api/student/progress` | Student progress | Student |
+| GET | `/api/admin/assignments/:id/submissions` | Submission tracker | Authorized professor |
+
+Confirm the actual acknowledgment and group API paths using the Express route files. Document request bodies, responses, and errors from the implementation rather than inventing an endpoint contract.
+
+## Screenshots
+
+Screenshots are required evidence of the Task 2 UI/UX workflow. Save **real application screenshots** in `docs/screenshots/` using these filenames:
+
+```text
+docs/
+└── screenshots/
+    ├── login.png
+    ├── register.png
+    ├── student-dashboard.png
+    ├── professor-dashboard.png
+    ├── course-assignments.png
+    ├── assignment-details.png
+    ├── group-confirmation.png
+    ├── student-progress.png
+    └── professor-tracker.png
 ```
 
-When PostgreSQL runs as a Compose service named `postgres`, the backend container uses `postgres` as the database host, not `localhost`. Document any migration/seed commands needed in containers. Confirm the actual services and ports in `docker-compose.yml`.
+### Login page
 
-## 7. Demo walkthrough
+<!-- Uncomment after adding docs/screenshots/login.png -->
+<!-- ![Login page](docs/screenshots/login-page.png) -->
 
-1. Sign in as a seeded professor account.
-2. Create an assignment with a title, deadline, audience, and real File Request link.
-3. Publish the assignment and open its professor detail page.
-4. Verify the configured submission destination and assigned recipients appear.
-5. Sign in as a student eligible for the assignment.
-6. Open assignment details and launch the external file-request page.
-7. Upload a harmless sample file through the provider; return to Joineazy.
-8. Check the acknowledgment box and complete the final confirmation dialog.
-9. Verify the confirmed status persists after a page refresh.
-10. Return to the professor portal to inspect updated student/group tracking and dashboard metrics.
+### Student registration
 
-**Group policy:** Where implemented, the group leader's group-level submission declaration and individual member acknowledgments are tracked separately.
+<!-- ![Student registration](docs/screenshots/signup-page.png) -->
 
-### Demo login credentials
+### Student dashboard — enrolled courses
 
-Use the following **development-only seeded accounts** to explore both portals:
+<!-- ![Student dashboard](docs/screenshots/student-dashboard.png) -->
+
+### Professor dashboard — teaching courses and analytics
+
+<!-- ![Professor dashboard](docs/screenshots/professor-dashboard-page.png) -->
+
+### Course assignments
+
+<!-- ![Course assignments](docs/screenshots/courses-page.png) -->
+
+### Assignment details
+
+<!-- ![Assignment details](docs/screenshots/professor-dashboard-page.png) -->
+
+### Group leader confirmation
+
+<!-- ![Group confirmation](docs/screenshots/group-assign.png) -->
+
+### Student progress
+
+<!-- ![Student progress](docs/screenshots/dropbox-connection-page.png) -->
+
+### Professor submission tracker
+
+<!-- ![Professor tracker](docs/screenshots/submission-tracker.png) -->
+
+**How to enable a screenshot:** After saving the image at its listed path, change:
+
+```markdown
+<!-- ![Student Dashboard](docs/screenshots/student-dashboard.png) -->
+```
+
+to:
+
+```markdown
+![Student Dashboard](docs/screenshots/student-dashboard.png)
+```
+
+GitHub will display the screenshot automatically. You can also embed a short, genuinely recorded UI-flow GIF using `![Assignment flow](docs/screenshots/assignment-flow.gif)`.
+
+## Testing
+
+Recommended acceptance checks:
+
+- [ ] Student and professor login and correct role redirects.
+- [ ] Registration validation, loading states and error messages.
+- [ ] Unauthorized role access is blocked by backend middleware.
+- [ ] Student dashboard lists enrolled courses only.
+- [ ] Course cards open the correct assignment list.
+- [ ] Professor dashboard lists assigned teaching courses with accurate counts.
+- [ ] Professor can create, edit, publish and inspect assignments.
+- [ ] Student sees correct assignment type, deadline and upload URL.
+- [ ] Individual acknowledgment persists after refresh.
+- [ ] Non-leader cannot acknowledge a group assignment.
+- [ ] Group leader acknowledgment appears for all eligible members.
+- [ ] Group completion is not counted multiple times.
+- [ ] Progress bars and status badges use actual stored data.
+- [ ] Login, dashboard and assignment pages work on mobile.
+- [ ] Frontend build and available tests pass.
+
+Do not check off a test until it has actually passed.
+
+## Deployment
+
+A typical architecture is:
+
+- **Frontend:** Vercel or Netlify.
+- **Backend:** Node.js-compatible hosting.
+- **Database:** Managed PostgreSQL.
+- **External uploads:** Dropbox / OneDrive File Requests.
+
+Verify production environment variables, PostgreSQL SSL requirements, CORS, JWT secrets and client-side route refresh support before deployment. A deployed backend cannot access a database hosted on a developer's computer using `localhost`.
+
+**Project links — replace before submission:**
+
+- **GitHub repository:** `https://github.com/dharnish566/Assignment-Management-System/`
+- **Live application:** `https://collabhub-mu.vercel.app/`
+- **Demo video (optional):** `https://www.loom.com/share/c90e38e76fdf4ba1bafc1b6af51b3d11`
+
+## Demo accounts
+
+> For a development or isolated demonstration environment only. Do not use these credentials with real student data.
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Professor (Admin) | `rajesh@joineazy.test` | `change-me-demo-seed` |
+| Professor | `rajesh@joineazy.test` | `change-me-demo-seed` |
 | Student | `kavin@joineazy.test` | `change-me-demo-seed` |
 
-These credentials are intended **only for demonstration and local testing**. They must match the password configured when running the demo seed (for example, `DEMO_SEED_PASSWORD=change-me-demo-seed` in the local `backend/.env`). If the database was seeded with a different password, update/reseed the demo accounts using the existing safe seed process. **Never reuse this password for real accounts, and remove or disable demo accounts on a public production deployment.**
+The accounts must be created by the project's demo seed before login. Group leader testing may require a separate seeded leader account.
 
-## 8. Design and implementation decisions
+### Suggested demo walkthrough
 
-| Decision | Reason / trade-off |
-| --- | --- |
-| Modular monolith instead of microservices | Clear module boundaries, lower deployment and debugging overhead for current scope |
-| PostgreSQL relational schema | Enforces group membership and assignment-recipient relationships with FK and unique constraints |
-| JWT + backend role/ownership checks | UI visibility alone does not provide authorization |
-| External file-request links | Keeps file storage out of application infrastructure and aligns with assignment scope |
-| Two-step confirmation | Prevents accidental self-declaration; explicitly **does not** verify provider upload |
-| Group eligibility snapshot | Historical assignments stay consistent when groups change |
-| Separate group submission and individual acknowledgment | Accurate group and student analytics |
-| Transactional multi-table operations | Avoids partial group creation or assignment publication |
-| Docker Compose for local setup | Reproducible services and developer onboarding |
-| Flat neutral UI, accessible components | Keeps academic workflows legible and reduces interface confusion |
+1. Sign in as Professor and open a teaching course.
+2. Create or view a group assignment and show its Dropbox/OneDrive submission destination.
+3. Open the submission tracker and pending status.
+4. Sign in as an eligible group member to show their read-only acknowledgment state.
+5. Sign in as the authorized group leader, complete an external sample upload, and acknowledge in two steps.
+6. Verify the shared group status and updated professor tracking.
+7. Demonstrate an individual assignment and course progress.
+8. Show the mobile layout of login, dashboard and assignment details.
 
-### Limitations and future improvements
+## Engineering decisions and limitations
 
-- **Provider upload verification:** Without an authenticated and supported OneDrive/Dropbox integration, status means **student confirmed**, not **file upload verified**.
-- **External permissions:** Professors must create and test the File Request; the application cannot guarantee a saved URL remains active.
-- **Production operations:** Add monitoring, backups, secret management, migration rollout procedures, and audit logging for wider institutional adoption.
-- **Optional enhancements:** Email invitations, deadline reminders, richer activity auditing, and integration with institutional SSO.
+- **PostgreSQL relational model:** Maintains referential integrity across courses, groups, assignments and submissions.
+- **Modular React/Express architecture:** Separates interface, API validation, business logic and persistence.
+- **Server-side authorization:** Role and eligibility restrictions are enforced beyond frontend controls.
+- **Leader-only group acknowledgment:** Prevents conflicting group submission states.
+- **External file uploads:** Avoids storing potentially large assignment files in the application database.
+- **Acknowledgment is not provider verification:** Without authenticated Dropbox/OneDrive integration, uploads are not independently verified.
+- **Course-aware data model:** Enables scalable dashboards and clear academic context.
+- **Responsive UI:** Supports students and professors on desktop and mobile.
 
-## 9. Deployment
-
-| Component | Example platform | Required configuration |
-| --- | --- | --- |
-| Frontend | Vercel | Frontend build/output settings, API base URL |
-| Backend | Node-capable hosting provider | App start command, JWT secret, CORS origin, database URL |
-| Database | Managed PostgreSQL | Private/secured access, migrations, backups, TLS as required |
-
-**Deployment sequence:** Provision database → run migrations → configure backend environment → deploy backend and verify health/API endpoints → deploy frontend with correct API URL → configure CORS → perform role-based smoke tests.
-
-A local PostgreSQL connection string using `localhost` **cannot** connect a remotely hosted backend to the database running on your own computer. Use a hosted PostgreSQL connection string for the deployed API.
-
-**Live links (fill after deployment):**
-
-- **GitHub repository:** `<GITHUB_URL>`
-- **Live application:** `<DEPLOYED_FRONTEND_URL>`
-- **Demo video:** `<DEMO_VIDEO_URL>`
-
-## 10. Verification checklist
-
-- [ ] All documented paths and commands match actual project files.
-- [ ] Migrations and seed scripts execute successfully.
-- [ ] Student and professor logins work.
-- [ ] Role/ownership checks reject unauthorized requests.
-- [ ] Group creation and invitation flow work.
-- [ ] Assignment creation and detail routes work without false 404 errors.
-- [ ] Every assignment displays its own correct external submission URL.
-- [ ] Opening an external URL does not auto-confirm completion.
-- [ ] Two-step confirmation persists to PostgreSQL.
-- [ ] Professor submission tracker and student progress show consistent records.
-- [ ] Frontend production build succeeds.
-- [ ] Docker Compose workflow runs, if supplied.
-- [ ] ER and architecture diagrams accurately reflect the implementation.
-- [ ] Live app and demo links are public/accessible to reviewers.
-
----
-
-**Submission:** Prepare the required PDF containing the repository, working demo video, and deployed platform links; use the assignment's `FullName-Task1.pdf` naming convention.
-
-**License:** Add a license only if you intend to grant public reuse permissions. Otherwise leave this section unspecified.
+> **Before final submission:** Verify actual functionality, replace all `<...>` placeholders, check the API examples and npm scripts, and add genuine screenshots from your running application.
